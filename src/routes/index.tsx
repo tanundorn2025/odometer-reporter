@@ -6,7 +6,8 @@ import { SummaryCards } from "@/components/report/SummaryCards";
 import { ReportFilters, ALL, type Filters } from "@/components/report/ReportFilters";
 import { VehicleTable, type SortKey } from "@/components/report/VehicleTable";
 import { VehicleDetailDialog } from "@/components/report/VehicleDetailDialog";
-import { buildSummaries, records, type VehicleSummary } from "@/lib/vehicle-report";
+import { buildSummaries, records as defaultRecords, type FuelRecord, type VehicleSummary } from "@/lib/vehicle-report";
+import { UploadCard } from "@/components/report/UploadCard";
 import { exportCsv, exportXlsx } from "@/lib/export-report";
 
 const title = "รายงานระยะทางวิ่งรถ ก.ค. 2569";
@@ -41,6 +42,12 @@ function Index() {
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<VehicleSummary | null>(null);
+  const [records, setRecords] = useState<FuelRecord[]>(defaultRecords);
+  const [sourceName, setSourceName] = useState("ค่าน้ำมัน_ก.ค..xlsx (ตัวอย่าง)");
+  const isCustom = records !== defaultRecords;
+
+  const resetFilters = () =>
+    setFilters({ q: "", region: ALL, group: ALL, branch: ALL, type: ALL, from: "", to: "" });
 
   const filteredRecords = useMemo(
     () =>
@@ -53,7 +60,7 @@ function Index() {
         if (filters.to && r.date > filters.to) return false;
         return true;
       }),
-    [filters],
+    [filters, records],
   );
 
   const options = useMemo(() => {
@@ -68,7 +75,7 @@ function Index() {
       branches: uniq((r) => r.branch, inGroup),
       types: uniq((r) => r.type),
     };
-  }, [filters.region, filters.group]);
+  }, [filters.region, filters.group, records]);
 
   const rows = useMemo(() => {
     const q = filters.q.trim().toLowerCase();
@@ -120,6 +127,24 @@ function Index() {
             </Button>
           </div>
         </header>
+
+        <UploadCard
+          sourceName={sourceName}
+          recordCount={records.length}
+          isCustom={isCustom}
+          onLoaded={(rs, name) => {
+            setRecords(rs);
+            setSourceName(name);
+            resetFilters();
+            setPage(0);
+          }}
+          onReset={() => {
+            setRecords(defaultRecords);
+            setSourceName("ค่าน้ำมัน_ก.ค..xlsx (ตัวอย่าง)");
+            resetFilters();
+            setPage(0);
+          }}
+        />
 
         <SummaryCards list={rows} />
 
