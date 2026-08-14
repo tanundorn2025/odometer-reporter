@@ -1,24 +1,170 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Download, FileSpreadsheet } from "lucide-react";
+import { SummaryCards } from "@/components/report/SummaryCards";
+import { ReportFilters, ALL, type Filters } from "@/components/report/ReportFilters";
+import { VehicleTable, type SortKey } from "@/components/report/VehicleTable";
+import { VehicleDetailDialog } from "@/components/report/VehicleDetailDialog";
+import { buildSummaries, records, type VehicleSummary } from "@/lib/vehicle-report";
+import { exportCsv, exportXlsx } from "@/lib/export-report";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+const title = "รายงานระยะทางวิ่งรถ ก.ค. 2569";
+const description =
+  "สรุประยะทางวิ่งของรถแต่ละคันจากเลขไมล์และวันที่ใช้งาน ค้นหา กรองตามสาขา/ทะเบียนรถ และส่งออกเป็น Excel หรือ CSV";
+
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title },
+      { name: "description", content: description },
+      { property: "og:title", content: title },
+      { property: "og:description", content: description },
+    ],
+  }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
+const PAGE_SIZE = 25;
+
 function Index() {
+  const [filters, setFilters] = useState<Filters>({
+    q: "",
+    region: ALL,
+    group: ALL,
+    branch: ALL,
+    type: ALL,
+    from: "",
+    to: "",
+  });
+  const [sortKey, setSortKey] = useState<SortKey>("distance");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const [page, setPage] = useState(0);
+  const [selected, setSelected] = useState<VehicleSummary | null>(null);
+
+  const filteredRecords = useMemo(
+    () =>
+      records.filter((r) => {
+        if (filters.region !== ALL && r.region !== filters.region) return false;
+        if (filters.group !== ALL && r.group !== filters.group) return false;
+        if (filters.branch !== ALL && r.branch !== filters.branch) return false;
+        if (filters.type !== ALL && r.type !== filters.type) return false;
+        if (filters.from && r.date < filters.from) return false;
+        if (filters.to && r.date > filters.to) return false;
+        return true;
+      }),
+    [filters],
+  );
+
+  const options = useMemo(() => {
+    const uniq = (fn: (r: (typeof records)[number]) => string, src = records) =>
+      Array.from(new Set(src.map(fn))).sort((a, b) => a.localeCompare(b, "th"));
+    const inRegion =
+      filters.region === ALL ? records : records.filter((r) => r.region === filters.region);
+    const inGroup = filters.group === ALL ? inRegion : inRegion.filter((r) => r.group === filters.group);
+    return {
+      regions: uniq((r) => r.region),
+      groups: uniq((r) => r.group, inRegion),
+      branches: uniq((r) => r.branch, inGroup),
+      types: uniq((r) => r.type),
+    };
+  }, [filters.region, filters.group]);
+
+  const rows = useMemo(() => {
+    const q = filters.q.trim().toLowerCase();
+    const list = buildSummaries(filteredRecords).filter(
+      (v) =>
+        !q ||
+        v.plate.toLowerCase().includes(q) ||
+        v.branch.toLowerCase().includes(q) ||
+        v.group.toLowerCase().includes(q),
+    );
+    const dir = sortDir === "asc" ? 1 : -1;
+    return list.sort((a, b) => {
+      const x = a[sortKey];
+      const y = b[sortKey];
+      if (typeof x === "number" && typeof y === "number") return (x - y) * dir;
+      return String(x).localeCompare(String(y), "th") * dir;
+    });
+  }, [filteredRecords, filters.q, sortKey, sortDir]);
+
+  const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const current = Math.min(page, pageCount - 1);
+  const pageRows = rows.slice(current * PAGE_SIZE, current * PAGE_SIZE + PAGE_SIZE);
+
+  const onSort = (k: SortKey) => {
+    if (k === sortKey) setSortDir(sortDir === "asc" ? "desc" : "asc");
+    else {
+      setSortKey(k);
+      setSortDir(typeof rows[0]?.[k] === "number" ? "desc" : "asc");
+    }
+    setPage(0);
+  };
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
+    <main className="min-h-screen bg-background">
+      <div className="mx-auto max-w-[1400px] space-y-5 px-4 py-8">
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground">{title}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              คำนวณระยะทางจากเลขไมล์ครั้งแรกถึงครั้งสุดท้ายของแต่ละทะเบียนรถ
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => exportCsv(rows)}>
+              <Download /> CSV
+            </Button>
+            <Button onClick={() => exportXlsx(rows, filteredRecords)}>
+              <FileSpreadsheet /> Excel
+            </Button>
+          </div>
+        </header>
+
+        <SummaryCards list={rows} />
+
+        <ReportFilters
+          filters={filters}
+          setFilters={(f) => {
+            setFilters(f);
+            setPage(0);
+          }}
+          options={options}
+        />
+
+        <VehicleTable
+          rows={pageRows}
+          sortKey={sortKey}
+          sortDir={sortDir}
+          onSort={onSort}
+          onSelect={setSelected}
+        />
+
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-8">
+          <p className="text-sm text-muted-foreground">
+            แสดง {rows.length === 0 ? 0 : current * PAGE_SIZE + 1}–
+            {Math.min(rows.length, (current + 1) * PAGE_SIZE)} จาก {rows.length} คัน
+          </p>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" disabled={current === 0} onClick={() => setPage(current - 1)}>
+              ก่อนหน้า
+            </Button>
+            <span className="text-sm text-muted-foreground">
+              หน้า {current + 1} / {pageCount}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={current >= pageCount - 1}
+              onClick={() => setPage(current + 1)}
+            >
+              ถัดไป
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      <VehicleDetailDialog vehicle={selected} onClose={() => setSelected(null)} />
+    </main>
   );
 }
