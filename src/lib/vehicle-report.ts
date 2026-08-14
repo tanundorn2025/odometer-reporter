@@ -54,8 +54,8 @@ export function buildSummaries(rows: FuelRecord[]): VehicleSummary[] {
   const out: VehicleSummary[] = [];
   byPlate.forEach((list, plate) => {
     const sorted = [...list].sort((a, b) => a.date.localeCompare(b.date));
-    const first = sorted[0];
-    const last = sorted[sorted.length - 1];
+    const first = sorted[0]!;
+    const last = sorted[sorted.length - 1]!;
     const distance = last.odo - first.odo;
     const totalAmount = sorted.reduce((s, r) => s + (r.amount || 0), 0);
     const status: VehicleSummary["status"] =
@@ -90,7 +90,7 @@ export function fillsForPlate(rows: FuelRecord[], plate: string): Fill[] {
     date: r.date,
     odo: r.odo,
     amount: r.amount,
-    diff: i === 0 ? null : r.odo - sorted[i - 1].odo,
+    diff: i === 0 ? null : r.odo - sorted[i - 1]!.odo,
   }));
 }
 
