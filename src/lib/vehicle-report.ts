@@ -59,7 +59,7 @@ export function buildSummaries(rows: FuelRecord[]): VehicleSummary[] {
     const distance = last.odo - first.odo;
     const totalAmount = sorted.reduce((s, r) => s + (r.amount || 0), 0);
     const status: VehicleSummary["status"] =
-      sorted.length < 2 ? "insufficient" : distance < 0 ? "abnormal" : "ok";
+      sorted.length < 2 ? "insufficient" : distance < 0 || distance > 10000 ? "abnormal" : "ok";
     out.push({
       plate,
       region: first.region,
