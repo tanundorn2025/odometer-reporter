@@ -2,11 +2,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
-import { formatThaiDate, moneyFmt, numberFmt, type VehicleSummary } from "@/lib/vehicle-report";
+import { formatThaiDate, moneyFmt, numberFmt, type VehicleRow } from "@/lib/vehicle-report";
 
 export type SortKey = keyof Pick<
-  VehicleSummary,
-  "plate" | "type" | "region" | "group" | "branch" | "startDate" | "endDate" | "startOdo" | "endOdo" | "distance" | "fills" | "totalAmount"
+  VehicleRow,
+  | "plate" | "type" | "region" | "group" | "branch" | "startDate" | "endDate" | "startOdo" | "endOdo"
+  | "distance" | "fills" | "totalAmount" | "expectedAmount" | "amountDiff" | "expectedDistance" | "distanceDiff"
 >;
 
 const COLUMNS: { key: SortKey; label: string; numeric?: boolean }[] = [
@@ -22,7 +23,16 @@ const COLUMNS: { key: SortKey; label: string; numeric?: boolean }[] = [
   { key: "distance", label: "ระยะทาง (กม.)", numeric: true },
   { key: "fills", label: "ครั้งเติม", numeric: true },
   { key: "totalAmount", label: "ค่าน้ำมัน (บาท)", numeric: true },
+  { key: "expectedAmount", label: "ค่าน้ำมันที่ควรเป็น (บาท)", numeric: true },
+  { key: "amountDiff", label: "ผลต่างค่าน้ำมัน (บาท)", numeric: true },
+  { key: "expectedDistance", label: "ระยะทางที่ควรเป็น (กม.)", numeric: true },
+  { key: "distanceDiff", label: "ผลต่างระยะทาง (กม.)", numeric: true },
 ];
+
+const diffClass = (n: number) =>
+  n > 0.5 ? "text-destructive" : n < -0.5 ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground";
+
+const signed = (n: number, fmt: Intl.NumberFormat) => `${n > 0 ? "+" : ""}${fmt.format(n)}`;
 
 export function VehicleTable({
   rows,
@@ -31,11 +41,11 @@ export function VehicleTable({
   onSort,
   onSelect,
 }: {
-  rows: VehicleSummary[];
+  rows: VehicleRow[];
   sortKey: SortKey;
   sortDir: "asc" | "desc";
   onSort: (k: SortKey) => void;
-  onSelect: (v: VehicleSummary) => void;
+  onSelect: (v: VehicleRow) => void;
 }) {
   return (
     <div className="overflow-x-auto rounded-xl border border-border/70 bg-card">
@@ -95,6 +105,18 @@ export function VehicleTable({
               </TableCell>
               <TableCell className="text-right tabular-nums">{v.fills}</TableCell>
               <TableCell className="text-right tabular-nums">{moneyFmt.format(v.totalAmount)}</TableCell>
+              <TableCell className="text-right tabular-nums text-muted-foreground">
+                {moneyFmt.format(v.expectedAmount)}
+              </TableCell>
+              <TableCell className={`text-right tabular-nums font-medium ${diffClass(v.amountDiff)}`}>
+                {signed(v.amountDiff, moneyFmt)}
+              </TableCell>
+              <TableCell className="text-right tabular-nums text-muted-foreground">
+                {numberFmt.format(Math.round(v.expectedDistance))}
+              </TableCell>
+              <TableCell className={`text-right tabular-nums font-medium ${diffClass(-v.distanceDiff)}`}>
+                {signed(Math.round(v.distanceDiff), numberFmt)}
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>
