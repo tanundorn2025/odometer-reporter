@@ -52,8 +52,11 @@ export function VehicleTable({
       <Table>
         <TableHeader>
           <TableRow className="bg-muted/50">
-            {COLUMNS.map((c) => (
-              <TableHead key={c.key} className={c.numeric ? "text-right" : undefined}>
+            {COLUMNS.map((c, i) => (
+              <TableHead
+                key={c.key}
+                className={`${c.numeric ? "text-right" : ""} ${i === 0 ? "sticky left-0 z-10 bg-muted/50" : ""}`}
+              >
                 <Button
                   variant="ghost"
                   size="sm"
