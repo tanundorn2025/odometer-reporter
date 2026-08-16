@@ -43,6 +43,37 @@ export type VehicleSummary = {
 
 export const records = rawData as FuelRecord[];
 
+export type Standards = { pricePerLiter: number; kmPerLiter: number };
+
+export const DEFAULT_STANDARDS: Standards = { pricePerLiter: 32, kmPerLiter: 12 };
+
+export type VehicleRow = VehicleSummary & {
+  /** ค่าน้ำมันที่ควรจะเป็น จากระยะทางจริง */
+  expectedAmount: number;
+  /** ระยะทางที่ควรจะวิ่งได้ จากค่าน้ำมันจริง */
+  expectedDistance: number;
+  /** ค่าน้ำมันจริง - ค่าน้ำมันที่ควรจะเป็น */
+  amountDiff: number;
+  /** ระยะทางจริง - ระยะทางที่ควรจะเป็น */
+  distanceDiff: number;
+};
+
+export function withStandards(list: VehicleSummary[], std: Standards): VehicleRow[] {
+  const price = std.pricePerLiter > 0 ? std.pricePerLiter : 0;
+  const kmpl = std.kmPerLiter > 0 ? std.kmPerLiter : 0;
+  return list.map((v) => {
+    const expectedAmount = kmpl > 0 ? (v.distance / kmpl) * price : 0;
+    const expectedDistance = price > 0 ? (v.totalAmount / price) * kmpl : 0;
+    return {
+      ...v,
+      expectedAmount,
+      expectedDistance,
+      amountDiff: v.totalAmount - expectedAmount,
+      distanceDiff: v.distance - expectedDistance,
+    };
+  });
+}
+
 export function buildSummaries(rows: FuelRecord[]): VehicleSummary[] {
   const byPlate = new Map<string, FuelRecord[]>();
   for (const r of rows) {
