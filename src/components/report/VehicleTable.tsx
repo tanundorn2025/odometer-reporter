@@ -49,7 +49,7 @@ export function VehicleTable({
 }) {
   return (
     <div className="overflow-x-auto rounded-xl border border-border/70 bg-card">
-      <Table>
+      <Table className="min-w-[1600px]">
         <TableHeader>
           <TableRow className="bg-muted/50">
             {COLUMNS.map((c, i) => (
