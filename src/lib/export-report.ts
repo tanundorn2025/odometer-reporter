@@ -1,5 +1,5 @@
 import * as XLSX from "xlsx";
-import type { FuelRecord, VehicleSummary } from "./vehicle-report";
+import type { FuelRecord, VehicleRow, VehicleSummary } from "./vehicle-report";
 
 const HEAD = [
   "ทะเบียนรถ",
@@ -16,13 +16,17 @@ const HEAD = [
   "ระยะทาง (กม.)",
   "จำนวนครั้งเติม",
   "ค่าน้ำมันรวม (บาท)",
+  "ค่าน้ำมันที่ควรเป็น (บาท)",
+  "ผลต่างค่าน้ำมัน (บาท)",
+  "ระยะทางที่ควรเป็น (กม.)",
+  "ผลต่างระยะทาง (กม.)",
   "หมายเหตุ",
 ];
 
 const note = (s: VehicleSummary["status"]) =>
   s === "insufficient" ? "ข้อมูลไม่พอ" : s === "abnormal" ? "เลขไมล์ผิดปกติ" : "";
 
-function rowsOf(list: VehicleSummary[]) {
+function rowsOf(list: VehicleRow[]) {
   return list.map((v) => [
     v.plate,
     v.type,
@@ -38,6 +42,10 @@ function rowsOf(list: VehicleSummary[]) {
     v.distance,
     v.fills,
     v.totalAmount,
+    Number(v.expectedAmount.toFixed(2)),
+    Number((v.totalAmount - v.expectedAmount).toFixed(2)),
+    Math.round(v.expectedDistance),
+    Math.round(v.distanceDiff),
     note(v.status),
   ]);
 }
@@ -51,13 +59,13 @@ function download(blob: Blob, filename: string) {
   URL.revokeObjectURL(url);
 }
 
-export function exportCsv(list: VehicleSummary[]) {
+export function exportCsv(list: VehicleRow[]) {
   const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
   const csv = [HEAD, ...rowsOf(list)].map((r) => r.map(esc).join(",")).join("\r\n");
   download(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }), "รายงานระยะทางรถ.csv");
 }
 
-export function exportXlsx(list: VehicleSummary[], records: FuelRecord[]) {
+export function exportXlsx(list: VehicleRow[], records: FuelRecord[]) {
   const wb = XLSX.utils.book_new();
   const summary = XLSX.utils.aoa_to_sheet([HEAD, ...rowsOf(list)]);
   XLSX.utils.book_append_sheet(wb, summary, "สรุปรายคัน");
