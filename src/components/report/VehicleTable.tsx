@@ -86,7 +86,9 @@ export function VehicleTable({
           )}
           {rows.map((v) => (
             <TableRow key={v.plate} onClick={() => onSelect(v)} className="cursor-pointer">
-              <TableCell className="whitespace-nowrap font-mono font-medium">{v.plate}</TableCell>
+              <TableCell className="sticky left-0 z-10 bg-card whitespace-nowrap font-mono font-medium shadow-[1px_0_0_0_hsl(var(--border))]">
+                {v.plate}
+              </TableCell>
               <TableCell className="whitespace-nowrap text-muted-foreground">
                 {v.type} · {v.model}
               </TableCell>
