@@ -1,6 +1,40 @@
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { useState, useEffect } from "react";
 import type { Standards } from "@/lib/vehicle-report";
+
+function NumberInput({
+  value,
+  onChange,
+  ...props
+}: Omit<React.ComponentProps<typeof Input>, "value" | "onChange"> & {
+  value: number;
+  onChange: (n: number) => void;
+}) {
+  const [raw, setRaw] = useState(String(value));
+
+  useEffect(() => {
+    // Keep raw in sync when value changes from outside (e.g. reset)
+    if (document.activeElement !== document.getElementById(props.id ?? "")) {
+      setRaw(value === 0 ? "" : String(value));
+    }
+  }, [value, props.id]);
+
+  return (
+    <Input
+      {...props}
+      type="number"
+      value={raw}
+      onChange={(e) => {
+        const v = e.target.value;
+        setRaw(v);
+        const n = v === "" ? 0 : Number(v);
+        if (!Number.isNaN(n)) onChange(n);
+      }}
+      onBlur={() => setRaw(value === 0 ? "" : String(value))}
+    />
+  );
+}
 
 export function StandardsCard({
   standards,
@@ -20,22 +54,22 @@ export function StandardsCard({
       <div className="grid gap-3 sm:grid-cols-2 lg:max-w-xl">
         <label className="flex flex-col gap-1">
           <span className="text-xs font-medium text-muted-foreground">ราคาน้ำมันต่อลิตร (บาท)</span>
-          <Input
-            type="number"
+          <NumberInput
+            id="price-per-liter"
             min={0}
             step="0.01"
             value={standards.pricePerLiter}
-            onChange={(e) => setStandards({ ...standards, pricePerLiter: Number(e.target.value) })}
+            onChange={(pricePerLiter) => setStandards({ ...standards, pricePerLiter })}
           />
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-xs font-medium text-muted-foreground">อัตราสิ้นเปลือง (กม./ลิตร)</span>
-          <Input
-            type="number"
+          <NumberInput
+            id="km-per-liter"
             min={0}
             step="0.1"
             value={standards.kmPerLiter}
-            onChange={(e) => setStandards({ ...standards, kmPerLiter: Number(e.target.value) })}
+            onChange={(kmPerLiter) => setStandards({ ...standards, kmPerLiter })}
           />
         </label>
       </div>
