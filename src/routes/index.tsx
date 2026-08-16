@@ -6,8 +6,17 @@ import { SummaryCards } from "@/components/report/SummaryCards";
 import { ReportFilters, ALL, type Filters } from "@/components/report/ReportFilters";
 import { VehicleTable, type SortKey } from "@/components/report/VehicleTable";
 import { VehicleDetailDialog } from "@/components/report/VehicleDetailDialog";
-import { buildSummaries, records as defaultRecords, type FuelRecord, type VehicleSummary } from "@/lib/vehicle-report";
+import {
+  buildSummaries,
+  records as defaultRecords,
+  withStandards,
+  DEFAULT_STANDARDS,
+  type FuelRecord,
+  type Standards,
+  type VehicleRow,
+} from "@/lib/vehicle-report";
 import { UploadCard } from "@/components/report/UploadCard";
+import { StandardsCard } from "@/components/report/StandardsCard";
 import { exportCsv, exportXlsx } from "@/lib/export-report";
 
 const title = "รายงานระยะทางวิ่งรถ ก.ค. 2569";
@@ -41,8 +50,9 @@ function Index() {
   const [sortKey, setSortKey] = useState<SortKey>("distance");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(0);
-  const [selected, setSelected] = useState<VehicleSummary | null>(null);
+  const [selected, setSelected] = useState<VehicleRow | null>(null);
   const [records, setRecords] = useState<FuelRecord[]>(defaultRecords);
+  const [standards, setStandards] = useState<Standards>(DEFAULT_STANDARDS);
   const [sourceName, setSourceName] = useState("ค่าน้ำมัน_ก.ค..xlsx (ตัวอย่าง)");
   const isCustom = records !== defaultRecords;
 
@@ -79,7 +89,7 @@ function Index() {
 
   const rows = useMemo(() => {
     const q = filters.q.trim().toLowerCase();
-    const list = buildSummaries(filteredRecords).filter(
+    const list = withStandards(buildSummaries(filteredRecords), standards).filter(
       (v) =>
         !q ||
         v.plate.toLowerCase().includes(q) ||
@@ -93,7 +103,7 @@ function Index() {
       if (typeof x === "number" && typeof y === "number") return (x - y) * dir;
       return String(x).localeCompare(String(y), "th") * dir;
     });
-  }, [filteredRecords, filters.q, sortKey, sortDir]);
+  }, [filteredRecords, filters.q, sortKey, sortDir, standards]);
 
   const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const current = Math.min(page, pageCount - 1);
@@ -145,6 +155,8 @@ function Index() {
             setPage(0);
           }}
         />
+
+        <StandardsCard standards={standards} setStandards={setStandards} />
 
         <SummaryCards list={rows} />
 
