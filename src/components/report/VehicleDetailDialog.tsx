@@ -9,20 +9,25 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import {
   fillsForPlate,
   formatThaiDate,
+  formatThaiMonth,
+  monthlyForPlate,
   moneyFmt,
   numberFmt,
-  records,
+  type FuelRecord,
   type VehicleSummary,
 } from "@/lib/vehicle-report";
 
 export function VehicleDetailDialog({
   vehicle,
+  records,
   onClose,
 }: {
   vehicle: VehicleSummary | null;
+  records: FuelRecord[];
   onClose: () => void;
 }) {
   const fills = vehicle ? fillsForPlate(records, vehicle.plate) : [];
+  const months = vehicle ? monthlyForPlate(records, vehicle.plate) : [];
 
   return (
     <Dialog open={!!vehicle} onOpenChange={(o) => !o && onClose()}>
@@ -33,6 +38,34 @@ export function VehicleDetailDialog({
             {vehicle?.branch} · {vehicle?.type} {vehicle?.model}
           </DialogDescription>
         </DialogHeader>
+        {months.length > 1 ? (
+          <div className="rounded-lg border border-border/70">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>เดือน</TableHead>
+                  <TableHead className="text-right">ไมล์ตั้งต้น</TableHead>
+                  <TableHead className="text-right">ไมล์จบเดือน</TableHead>
+                  <TableHead className="text-right">ระยะทาง (กม.)</TableHead>
+                  <TableHead className="text-right">ค่าน้ำมัน</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {months.map((m) => (
+                  <TableRow key={m.month}>
+                    <TableCell className="whitespace-nowrap">{formatThaiMonth(m.month)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{numberFmt.format(m.startOdo)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{numberFmt.format(m.endOdo)}</TableCell>
+                    <TableCell className="text-right font-medium tabular-nums">
+                      {numberFmt.format(m.distance)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{moneyFmt.format(m.amount)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        ) : null}
         <Table>
           <TableHeader>
             <TableRow>

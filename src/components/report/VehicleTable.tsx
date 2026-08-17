@@ -48,14 +48,16 @@ export function VehicleTable({
   onSelect: (v: VehicleRow) => void;
 }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-border/70 bg-card">
+    <div className="max-h-[70vh] overflow-auto rounded-xl border border-border/70 bg-card">
       <Table className="min-w-[1600px]">
         <TableHeader>
           <TableRow className="bg-muted/50">
             {COLUMNS.map((c, i) => (
               <TableHead
                 key={c.key}
-                className={`${c.numeric ? "text-right" : ""} ${i === 0 ? "sticky left-0 z-10 bg-muted/50" : ""}`}
+                className={`sticky top-0 z-20 bg-muted ${c.numeric ? "text-right" : ""} ${
+                  i === 0 ? "left-0 z-30 shadow-[1px_0_0_0_hsl(var(--border))]" : ""
+                }`}
               >
                 <Button
                   variant="ghost"

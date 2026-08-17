@@ -53,7 +53,7 @@ function Index() {
   const [selected, setSelected] = useState<VehicleRow | null>(null);
   const [records, setRecords] = useState<FuelRecord[]>(defaultRecords);
   const [standards, setStandards] = useState<Standards>(DEFAULT_STANDARDS);
-  const [sourceName, setSourceName] = useState("ค่าน้ำมัน_ก.ค..xlsx (ตัวอย่าง)");
+  const [sources, setSources] = useState<string[]>(["ค่าน้ำมัน_ก.ค..xlsx (ตัวอย่าง)"]);
   const isCustom = records !== defaultRecords;
 
   const resetFilters = () =>
@@ -139,18 +139,29 @@ function Index() {
         </header>
 
         <UploadCard
-          sourceName={sourceName}
+          sources={sources}
           recordCount={records.length}
           isCustom={isCustom}
-          onLoaded={(rs, name) => {
-            setRecords(rs);
-            setSourceName(name);
+          onLoaded={(rs, names) => {
+            setRecords((prev) => {
+              const base = prev === defaultRecords ? [] : prev;
+              const seen = new Set(base.map((r) => `${r.plate}|${r.date}|${r.odo}|${r.amount}`));
+              const merged = [...base];
+              for (const r of rs) {
+                const k = `${r.plate}|${r.date}|${r.odo}|${r.amount}`;
+                if (seen.has(k)) continue;
+                seen.add(k);
+                merged.push(r);
+              }
+              return merged.sort((a, b) => a.date.localeCompare(b.date));
+            });
+            setSources((prev) => Array.from(new Set([...(isCustom ? prev : []), ...names])));
             resetFilters();
             setPage(0);
           }}
           onReset={() => {
             setRecords(defaultRecords);
-            setSourceName("ค่าน้ำมัน_ก.ค..xlsx (ตัวอย่าง)");
+            setSources(["ค่าน้ำมัน_ก.ค..xlsx (ตัวอย่าง)"]);
             resetFilters();
             setPage(0);
           }}
@@ -201,7 +212,7 @@ function Index() {
         </div>
       </div>
 
-      <VehicleDetailDialog vehicle={selected} onClose={() => setSelected(null)} />
+      <VehicleDetailDialog vehicle={selected} records={records} onClose={() => setSelected(null)} />
     </main>
   );
 }
