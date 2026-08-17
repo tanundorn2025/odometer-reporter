@@ -1,4 +1,4 @@
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
@@ -48,8 +48,8 @@ export function VehicleTable({
   onSelect: (v: VehicleRow) => void;
 }) {
   return (
-    <div className="max-h-[70vh] overflow-auto rounded-xl border border-border/70 bg-card">
-      <Table className="min-w-[1600px]">
+    <div className="relative max-h-[70vh] overflow-auto rounded-xl border border-border/70 bg-card">
+      <table className="w-full min-w-[1600px] caption-bottom text-sm">
         <TableHeader>
           <TableRow className="bg-muted/50">
             {COLUMNS.map((c, i) => (
@@ -127,7 +127,7 @@ export function VehicleTable({
             </TableRow>
           ))}
         </TableBody>
-      </Table>
+      </table>
     </div>
   );
 }
