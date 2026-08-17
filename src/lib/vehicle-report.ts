@@ -125,6 +125,63 @@ export function fillsForPlate(rows: FuelRecord[], plate: string): Fill[] {
   }));
 }
 
+export type MonthRow = {
+  month: string;
+  startOdo: number;
+  endOdo: number;
+  distance: number;
+  fills: number;
+  amount: number;
+};
+
+/** สรุปรายเดือนของรถหนึ่งคัน โดยไมล์จบของเดือนก่อนหน้าเป็นไมล์ตั้งต้นของเดือนถัดไป */
+export function monthlyForPlate(rows: FuelRecord[], plate: string): MonthRow[] {
+  const sorted = rows.filter((r) => r.plate === plate).sort((a, b) => a.date.localeCompare(b.date));
+  const out: MonthRow[] = [];
+  let prevOdo: number | null = null;
+  for (const r of sorted) {
+    const month = r.date.slice(0, 7);
+    let cur = out[out.length - 1];
+    if (!cur || cur.month !== month) {
+      cur = {
+        month,
+        startOdo: prevOdo ?? r.odo,
+        endOdo: r.odo,
+        distance: 0,
+        fills: 0,
+        amount: 0,
+      };
+      out.push(cur);
+    }
+    cur.endOdo = r.odo;
+    cur.fills += 1;
+    cur.amount += r.amount || 0;
+    cur.distance = cur.endOdo - cur.startOdo;
+    prevOdo = r.odo;
+  }
+  return out;
+}
+
+const THAI_MONTHS = [
+  "มกราคม",
+  "กุมภาพันธ์",
+  "มีนาคม",
+  "เมษายน",
+  "พฤษภาคม",
+  "มิถุนายน",
+  "กรกฎาคม",
+  "สิงหาคม",
+  "กันยายน",
+  "ตุลาคม",
+  "พฤศจิกายน",
+  "ธันวาคม",
+];
+
+export function formatThaiMonth(ym: string): string {
+  const [y, m] = ym.split("-");
+  return `${THAI_MONTHS[Number(m) - 1] ?? m} ${y}`;
+}
+
 /** Format ISO date as Thai Buddhist-era short date (data already stores B.E. years). */
 export function formatThaiDate(iso: string): string {
   const [y, m, d] = iso.split("-");
