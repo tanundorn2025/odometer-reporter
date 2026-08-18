@@ -59,7 +59,7 @@ export function VehicleTable({
   rows: VehicleRow[];
   sortKey: SortKey;
   sortDir: "asc" | "desc";
-  onSort: (k: SortKey) => void;
+  onSort: (k: SortKey, dir?: "asc" | "desc") => void;
   onSelect: (v: VehicleRow) => void;
   filterOptions: Partial<Record<SortKey, string[]>>;
   columnFilters: ColumnFilters;
