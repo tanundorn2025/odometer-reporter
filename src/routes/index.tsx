@@ -50,10 +50,10 @@ function Index() {
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<VehicleRow | null>(null);
-  const [records, setRecords] = useState<FuelRecord[]>(defaultRecords);
+  const [records, setRecords] = useState<FuelRecord[]>([]);
   const [standards, setStandards] = useState<Standards>(DEFAULT_STANDARDS);
-  const [sources, setSources] = useState<string[]>(["ค่าน้ำมัน_ก.ค..xlsx (ตัวอย่าง)"]);
-  const isCustom = records !== defaultRecords;
+  const [sources, setSources] = useState<string[]>([]);
+  const isCustom = records.length > 0;
 
   const resetFilters = () =>
     setFilters({ q: "", region: ALL, group: ALL, branch: ALL, type: ALL, from: "", to: "" });
@@ -143,9 +143,8 @@ function Index() {
           isCustom={isCustom}
           onLoaded={(rs, names) => {
             setRecords((prev) => {
-              const base = prev === defaultRecords ? [] : prev;
-              const seen = new Set(base.map((r) => `${r.plate}|${r.date}|${r.odo}|${r.amount}`));
-              const merged = [...base];
+              const seen = new Set(prev.map((r) => `${r.plate}|${r.date}|${r.odo}|${r.amount}`));
+              const merged = [...prev];
               for (const r of rs) {
                 const k = `${r.plate}|${r.date}|${r.odo}|${r.amount}`;
                 if (seen.has(k)) continue;
@@ -154,13 +153,13 @@ function Index() {
               }
               return merged.sort((a, b) => a.date.localeCompare(b.date));
             });
-            setSources((prev) => Array.from(new Set([...(isCustom ? prev : []), ...names])));
+            setSources((prev) => Array.from(new Set([...prev, ...names])));
             resetFilters();
             setPage(0);
           }}
           onReset={() => {
-            setRecords(defaultRecords);
-            setSources(["ค่าน้ำมัน_ก.ค..xlsx (ตัวอย่าง)"]);
+            setRecords([]);
+            setSources([]);
             resetFilters();
             setPage(0);
           }}
