@@ -37,6 +37,8 @@ const signed = (n: number, fmt: Intl.NumberFormat) => `${n > 0 ? "+" : ""}${fmt.
 
 export type ColumnFilters = Partial<Record<SortKey, string[]>>;
 
+export const COLUMN_KEYS: SortKey[] = COLUMNS.map((c) => c.key);
+
 /** ค่าที่ใช้เทียบในตัวกรองแบบ Excel (ตรงกับที่แสดงในตาราง) */
 export function columnValue(v: VehicleRow, key: SortKey): string {
   if (key === "startDate" || key === "endDate") return formatThaiDate(v[key]);
