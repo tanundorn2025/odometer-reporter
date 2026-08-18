@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Download, FileSpreadsheet, RotateCcw } from "lucide-react";
+import { Download, FileSpreadsheet } from "lucide-react";
 import { SummaryCards } from "@/components/report/SummaryCards";
 import { ReportFilters, ALL, type Filters } from "@/components/report/ReportFilters";
 import {
