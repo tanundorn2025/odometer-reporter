@@ -8,7 +8,6 @@ import { VehicleTable, type SortKey } from "@/components/report/VehicleTable";
 import { VehicleDetailDialog } from "@/components/report/VehicleDetailDialog";
 import {
   buildSummaries,
-  records as defaultRecords,
   withStandards,
   DEFAULT_STANDARDS,
   type FuelRecord,
