@@ -23,6 +23,7 @@ import {
 import { UploadCard } from "@/components/report/UploadCard";
 import { StandardsCard } from "@/components/report/StandardsCard";
 import { exportCsv, exportXlsx } from "@/lib/export-report";
+import { usePersistedState } from "@/hooks/use-persisted-state";
 
 const title = "รายงานระยะทางวิ่งรถ ก.ค. 2569";
 const description =
@@ -42,29 +43,37 @@ export const Route = createFileRoute("/")({
 
 const PAGE_SIZE = 25;
 
+const FILTERS_FALLBACK: Filters = {
+  q: "",
+  region: ALL,
+  group: ALL,
+  branch: ALL,
+  type: ALL,
+  from: "",
+  to: "",
+};
+
 function Index() {
-  const [filters, setFilters] = useState<Filters>({
-    q: "",
-    region: ALL,
-    group: ALL,
-    branch: ALL,
-    type: ALL,
-    from: "",
-    to: "",
-  });
-  const [sortKey, setSortKey] = useState<SortKey>("distance");
-  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const [filters, setFilters] = usePersistedState<Filters>("vehicle-report.filters", FILTERS_FALLBACK);
+  const [sortKey, setSortKey] = usePersistedState<SortKey>("vehicle-report.sortKey", "distance");
+  const [sortDir, setSortDir] = usePersistedState<"asc" | "desc">("vehicle-report.sortDir", "desc");
   const [page, setPage] = useState(0);
-  const [columnFilters, setColumnFilters] = useState<ColumnFilters>({});
+  const [columnFilters, setColumnFilters] = usePersistedState<ColumnFilters>(
+    "vehicle-report.columnFilters",
+    {},
+  );
   const [selected, setSelected] = useState<VehicleRow | null>(null);
-  const [records, setRecords] = useState<FuelRecord[]>([]);
-  const [standards, setStandards] = useState<Standards>(DEFAULT_STANDARDS);
-  const [sources, setSources] = useState<string[]>([]);
+  const [records, setRecords] = usePersistedState<FuelRecord[]>("vehicle-report.records", []);
+  const [standards, setStandards] = usePersistedState<Standards>(
+    "vehicle-report.standards",
+    DEFAULT_STANDARDS,
+  );
+  const [sources, setSources] = usePersistedState<string[]>("vehicle-report.sources", []);
   const isCustom = records.length > 0;
 
   const resetFilters = () => {
     setColumnFilters({});
-    setFilters({ q: "", region: ALL, group: ALL, branch: ALL, type: ALL, from: "", to: "" });
+    setFilters(FILTERS_FALLBACK);
   };
 
   const filteredRecords = useMemo(
