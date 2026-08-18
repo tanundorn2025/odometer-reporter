@@ -73,7 +73,7 @@ function Index() {
 
   const resetFilters = () => {
     setColumnFilters({});
-    setFilters({ q: "", region: ALL, group: ALL, branch: ALL, type: ALL, from: "", to: "" });
+    setFilters(FILTERS_FALLBACK);
   };
 
   const filteredRecords = useMemo(
