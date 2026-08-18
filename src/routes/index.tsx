@@ -4,7 +4,13 @@ import { Button } from "@/components/ui/button";
 import { Download, FileSpreadsheet } from "lucide-react";
 import { SummaryCards } from "@/components/report/SummaryCards";
 import { ReportFilters, ALL, type Filters } from "@/components/report/ReportFilters";
-import { VehicleTable, type SortKey } from "@/components/report/VehicleTable";
+import {
+  VehicleTable,
+  columnValue,
+  COLUMN_KEYS,
+  type ColumnFilters,
+  type SortKey,
+} from "@/components/report/VehicleTable";
 import { VehicleDetailDialog } from "@/components/report/VehicleDetailDialog";
 import {
   buildSummaries,
@@ -49,14 +55,17 @@ function Index() {
   const [sortKey, setSortKey] = useState<SortKey>("distance");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(0);
+  const [columnFilters, setColumnFilters] = useState<ColumnFilters>({});
   const [selected, setSelected] = useState<VehicleRow | null>(null);
   const [records, setRecords] = useState<FuelRecord[]>([]);
   const [standards, setStandards] = useState<Standards>(DEFAULT_STANDARDS);
   const [sources, setSources] = useState<string[]>([]);
   const isCustom = records.length > 0;
 
-  const resetFilters = () =>
+  const resetFilters = () => {
+    setColumnFilters({});
     setFilters({ q: "", region: ALL, group: ALL, branch: ALL, type: ALL, from: "", to: "" });
+  };
 
   const filteredRecords = useMemo(
     () =>
@@ -86,30 +95,59 @@ function Index() {
     };
   }, [filters.region, filters.group, records]);
 
-  const rows = useMemo(() => {
+  const baseRows = useMemo(() => {
     const q = filters.q.trim().toLowerCase();
-    const list = withStandards(buildSummaries(filteredRecords), standards).filter(
+    return withStandards(buildSummaries(filteredRecords), standards).filter(
       (v) =>
         !q ||
         v.plate.toLowerCase().includes(q) ||
         v.branch.toLowerCase().includes(q) ||
         v.group.toLowerCase().includes(q),
     );
+  }, [filteredRecords, filters.q, standards]);
+
+  const filterOptions = useMemo(() => {
+    const out: Partial<Record<SortKey, string[]>> = {};
+    for (const key of COLUMN_KEYS) {
+      const pool = baseRows.filter((v) =>
+        COLUMN_KEYS.every((k) => {
+          if (k === key) return true;
+          const sel = columnFilters[k];
+          return !sel || sel.includes(columnValue(v, k));
+        }),
+      );
+      out[key] = Array.from(new Set(pool.map((v) => columnValue(v, key)))).sort((a, b) =>
+        a.localeCompare(b, "th", { numeric: true }),
+      );
+    }
+    return out;
+  }, [baseRows, columnFilters]);
+
+  const rows = useMemo(() => {
+    const list = baseRows.filter((v) =>
+      COLUMN_KEYS.every((k) => {
+        const sel = columnFilters[k];
+        return !sel || sel.includes(columnValue(v, k));
+      }),
+    );
     const dir = sortDir === "asc" ? 1 : -1;
-    return list.sort((a, b) => {
+    return [...list].sort((a, b) => {
       const x = a[sortKey];
       const y = b[sortKey];
       if (typeof x === "number" && typeof y === "number") return (x - y) * dir;
       return String(x).localeCompare(String(y), "th") * dir;
     });
-  }, [filteredRecords, filters.q, sortKey, sortDir, standards]);
+  }, [baseRows, columnFilters, sortKey, sortDir]);
 
   const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const current = Math.min(page, pageCount - 1);
   const pageRows = rows.slice(current * PAGE_SIZE, current * PAGE_SIZE + PAGE_SIZE);
 
-  const onSort = (k: SortKey) => {
-    if (k === sortKey) setSortDir(sortDir === "asc" ? "desc" : "asc");
+  const onSort = (k: SortKey, dir?: "asc" | "desc") => {
+    if (dir) {
+      setSortKey(k);
+      setSortDir(dir);
+    } else if (k === sortKey) setSortDir(sortDir === "asc" ? "desc" : "asc");
     else {
       setSortKey(k);
       setSortDir(typeof rows[0]?.[k] === "number" ? "desc" : "asc");
@@ -184,6 +222,17 @@ function Index() {
           sortDir={sortDir}
           onSort={onSort}
           onSelect={setSelected}
+          filterOptions={filterOptions}
+          columnFilters={columnFilters}
+          onColumnFilter={(k, v) => {
+            setColumnFilters((prev) => {
+              const next = { ...prev };
+              if (v === undefined) delete next[k];
+              else next[k] = v;
+              return next;
+            });
+            setPage(0);
+          }}
         />
 
         <div className="flex flex-wrap items-center justify-between gap-3 pb-8">

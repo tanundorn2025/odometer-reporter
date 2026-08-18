@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 import { formatThaiDate, moneyFmt, numberFmt, type VehicleRow } from "@/lib/vehicle-report";
+import { ColumnFilterMenu } from "./ColumnFilterMenu";
 
 export type SortKey = keyof Pick<
   VehicleRow,
@@ -34,18 +35,37 @@ const diffClass = (n: number) =>
 
 const signed = (n: number, fmt: Intl.NumberFormat) => `${n > 0 ? "+" : ""}${fmt.format(n)}`;
 
+export type ColumnFilters = Partial<Record<SortKey, string[]>>;
+
+export const COLUMN_KEYS: SortKey[] = COLUMNS.map((c) => c.key);
+
+/** ค่าที่ใช้เทียบในตัวกรองแบบ Excel (ตรงกับที่แสดงในตาราง) */
+export function columnValue(v: VehicleRow, key: SortKey): string {
+  if (key === "startDate" || key === "endDate") return formatThaiDate(v[key]);
+  if (key === "expectedDistance" || key === "distanceDiff") return String(Math.round(v[key]));
+  if (key === "expectedAmount" || key === "amountDiff" || key === "totalAmount")
+    return v[key].toFixed(2);
+  return String(v[key]);
+}
+
 export function VehicleTable({
   rows,
   sortKey,
   sortDir,
   onSort,
   onSelect,
+  filterOptions,
+  columnFilters,
+  onColumnFilter,
 }: {
   rows: VehicleRow[];
   sortKey: SortKey;
   sortDir: "asc" | "desc";
-  onSort: (k: SortKey) => void;
+  onSort: (k: SortKey, dir?: "asc" | "desc") => void;
   onSelect: (v: VehicleRow) => void;
+  filterOptions: Partial<Record<SortKey, string[]>>;
+  columnFilters: ColumnFilters;
+  onColumnFilter: (k: SortKey, values: string[] | undefined) => void;
 }) {
   return (
     <div className="relative max-h-[70vh] overflow-auto rounded-xl border border-border/70 bg-card">
@@ -59,21 +79,33 @@ export function VehicleTable({
                   i === 0 ? "left-0 z-30 shadow-[1px_0_0_0_hsl(var(--border))]" : ""
                 }`}
               >
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => onSort(c.key)}
-                  className="-mx-2 h-8 gap-1 px-2 font-medium"
-                >
-                  {c.label}
-                  {sortKey !== c.key ? (
-                    <ChevronsUpDown className="size-3.5 opacity-40" />
-                  ) : sortDir === "asc" ? (
-                    <ArrowUp className="size-3.5" />
-                  ) : (
-                    <ArrowDown className="size-3.5" />
-                  )}
-                </Button>
+                <div className={`flex items-center gap-0.5 ${c.numeric ? "justify-end" : ""}`}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onSort(c.key)}
+                    className="-mx-1 h-8 gap-1 px-1 font-medium"
+                  >
+                    {c.label}
+                    {sortKey !== c.key ? (
+                      <ChevronsUpDown className="size-3.5 opacity-40" />
+                    ) : sortDir === "asc" ? (
+                      <ArrowUp className="size-3.5" />
+                    ) : (
+                      <ArrowDown className="size-3.5" />
+                    )}
+                  </Button>
+                  <ColumnFilterMenu
+                    label={c.label}
+                    values={filterOptions[c.key] ?? []}
+                    selected={columnFilters[c.key]}
+                    onApply={(v) => onColumnFilter(c.key, v)}
+                    onSortAsc={() => onSort(c.key, "asc")}
+                    onSortDesc={() => onSort(c.key, "desc")}
+                  >
+                    <span className="sr-only">ตัวกรอง {c.label}</span>
+                  </ColumnFilterMenu>
+                </div>
               </TableHead>
             ))}
           </TableRow>
