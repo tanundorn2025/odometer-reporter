@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 
 function readStorage<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
@@ -21,9 +21,18 @@ function writeStorage<T>(key: string, value: T) {
 }
 
 export function usePersistedState<T>(key: string, fallback: T) {
-  const [value, setValue] = useState<T>(() => readStorage(key, fallback));
+  const [value, setValue] = useState<T>(fallback);
+  const loadedRef = useRef(false);
 
   useEffect(() => {
+    if (loadedRef.current) return;
+    loadedRef.current = true;
+    const saved = readStorage<T>(key, fallback);
+    setValue(saved);
+  }, [key, fallback]);
+
+  useEffect(() => {
+    if (!loadedRef.current) return;
     writeStorage(key, value);
   }, [key, value]);
 
