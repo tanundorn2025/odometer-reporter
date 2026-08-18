@@ -1,5 +1,3 @@
-import rawData from "@/data/fuel-july.json";
-
 export type FuelRecord = {
   region: string;
   group: string;
@@ -41,7 +39,7 @@ export type VehicleSummary = {
   status: "ok" | "insufficient" | "abnormal";
 };
 
-export const records = rawData as FuelRecord[];
+export const records: FuelRecord[] = [];
 
 export type Standards = { pricePerLiter: number; kmPerLiter: number };
 
