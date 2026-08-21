@@ -53,6 +53,7 @@ const usageColumns: Column<UsageSummary>[] = [
   { key: "activeDays", label: "วันที่ใช้จริง", numeric: true, sortValue: (r) => r.activeDays, text: (r) => numberFmt.format(r.activeDays) },
   { key: "idleDays", label: "วันที่ไม่ได้ใช้", numeric: true, sortValue: (r) => r.idleDays, text: (r) => numberFmt.format(r.idleDays) },
   { key: "maxDistance", label: "สูงสุด/วัน (กม.)", numeric: true, sortValue: (r) => r.maxDistance, text: (r) => numberFmt.format(r.maxDistance) },
+  { key: "amount", label: "จำนวนเงิน (บาท)", numeric: true, sortValue: (r) => r.amount, text: (r) => moneyFmt.format(r.amount), className: "font-semibold" },
   {
     key: "abnormal",
     label: "รายการผิดปกติ",
@@ -72,6 +73,7 @@ const usageDetailColumns: Column<UsageRecord>[] = [
   { key: "startOdo", label: "ไมล์เริ่มต้น", numeric: true, sortValue: (r) => r.startOdo, text: (r) => numberFmt.format(r.startOdo) },
   { key: "endOdo", label: "ไมล์สิ้นสุด", numeric: true, sortValue: (r) => r.endOdo, text: (r) => numberFmt.format(r.endOdo) },
   { key: "distance", label: "ระยะทาง (กม.)", numeric: true, sortValue: (r) => r.distance, text: (r) => numberFmt.format(r.distance) },
+  { key: "amount", label: "จำนวนเงิน (บาท)", numeric: true, sortValue: (r) => r.amount, text: (r) => moneyFmt.format(r.amount) },
   { key: "status", label: "สถานะตรวจสอบ", sortValue: (r) => r.status, text: (r) => r.status || "—" },
   { key: "recorder", label: "ผู้บันทึก", sortValue: (r) => r.recorder, text: (r) => r.recorder },
 ];
@@ -165,6 +167,11 @@ function UsagePage() {
       label: "วันที่ใช้งานจริง",
       value: numberFmt.format(usageTable.visible.reduce((s, v) => s + v.activeDays, 0)),
       unit: "วัน",
+    },
+    {
+      label: "จำนวนเงินรวม",
+      value: moneyFmt.format(usageTable.visible.reduce((s, v) => s + v.amount, 0)),
+      unit: "บาท",
     },
     {
       label: "รายการผิดปกติ",
