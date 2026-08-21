@@ -24,6 +24,7 @@ import { UploadCard } from "@/components/report/UploadCard";
 import { StandardsCard } from "@/components/report/StandardsCard";
 import { exportCsv, exportXlsx } from "@/lib/export-report";
 import { usePersistedState } from "@/hooks/use-persisted-state";
+import { AppNav } from "@/components/AppNav";
 
 const title = "รายงานระยะทางวิ่งรถ ก.ค. 2569";
 const description =
@@ -167,6 +168,7 @@ function Index() {
   return (
     <main className="min-h-screen bg-background">
       <div className="mx-auto max-w-[1400px] space-y-5 px-4 py-8">
+        <AppNav />
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-foreground">{title}</h1>
