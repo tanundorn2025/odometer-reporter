@@ -73,6 +73,7 @@ const usageDetailColumns: Column<UsageRecord>[] = [
   { key: "startOdo", label: "ไมล์เริ่มต้น", numeric: true, sortValue: (r) => r.startOdo, text: (r) => numberFmt.format(r.startOdo) },
   { key: "endOdo", label: "ไมล์สิ้นสุด", numeric: true, sortValue: (r) => r.endOdo, text: (r) => numberFmt.format(r.endOdo) },
   { key: "distance", label: "ระยะทาง (กม.)", numeric: true, sortValue: (r) => r.distance, text: (r) => numberFmt.format(r.distance) },
+  { key: "amount", label: "จำนวนเงิน (บาท)", numeric: true, sortValue: (r) => r.amount, text: (r) => moneyFmt.format(r.amount) },
   { key: "status", label: "สถานะตรวจสอบ", sortValue: (r) => r.status, text: (r) => r.status || "—" },
   { key: "recorder", label: "ผู้บันทึก", sortValue: (r) => r.recorder, text: (r) => r.recorder },
 ];
