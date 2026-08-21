@@ -169,6 +169,11 @@ function UsagePage() {
       unit: "วัน",
     },
     {
+      label: "จำนวนเงินรวม",
+      value: moneyFmt.format(usageTable.visible.reduce((s, v) => s + v.amount, 0)),
+      unit: "บาท",
+    },
+    {
       label: "รายการผิดปกติ",
       value: numberFmt.format(usageTable.visible.reduce((s, v) => s + v.abnormal, 0)),
       unit: "รายการ",

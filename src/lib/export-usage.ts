@@ -13,13 +13,14 @@ function download(blob: Blob, filename: string) {
 const USAGE_HEAD = [
   "ทะเบียนรถ", "ประเภทรถ", "รุ่น", "ภาค", "กลุ่ม", "สาขา", "วันเริ่ม", "วันจบ",
   "ไมล์เริ่ม", "ไมล์จบ", "ระยะทางรวม (กม.)", "จำนวนรายการ", "วันที่ใช้งานจริง", "วันที่ไม่ได้ใช้",
-  "ระยะทางสูงสุด/วัน", "รายการผิดปกติ",
+  "ระยะทางสูงสุด/วัน", "จำนวนเงิน (บาท)", "รายการผิดปกติ",
 ];
 
 const usageRows = (l: UsageSummary[]) =>
   l.map((v) => [
     v.plate, v.type, v.model, v.region, v.group, v.branch, v.startDate, v.endDate,
-    v.startOdo, v.endOdo, v.distance, v.entries, v.activeDays, v.idleDays, v.maxDistance, v.abnormal,
+    v.startOdo, v.endOdo, v.distance, v.entries, v.activeDays, v.idleDays, v.maxDistance,
+    Number(v.amount.toFixed(2)), v.abnormal,
   ]);
 
 const EXPENSE_HEAD = [
