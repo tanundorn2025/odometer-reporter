@@ -53,6 +53,7 @@ const usageColumns: Column<UsageSummary>[] = [
   { key: "activeDays", label: "วันที่ใช้จริง", numeric: true, sortValue: (r) => r.activeDays, text: (r) => numberFmt.format(r.activeDays) },
   { key: "idleDays", label: "วันที่ไม่ได้ใช้", numeric: true, sortValue: (r) => r.idleDays, text: (r) => numberFmt.format(r.idleDays) },
   { key: "maxDistance", label: "สูงสุด/วัน (กม.)", numeric: true, sortValue: (r) => r.maxDistance, text: (r) => numberFmt.format(r.maxDistance) },
+  { key: "amount", label: "จำนวนเงิน (บาท)", numeric: true, sortValue: (r) => r.amount, text: (r) => moneyFmt.format(r.amount), className: "font-semibold" },
   {
     key: "abnormal",
     label: "รายการผิดปกติ",
