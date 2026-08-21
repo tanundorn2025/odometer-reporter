@@ -155,6 +155,7 @@ export type UsageSummary = {
   startDate: string;
   endDate: string;
   abnormal: number;
+  amount: number;
 };
 
 export type ExpenseSummary = {
@@ -205,6 +206,7 @@ export function buildUsageSummaries(rows: UsageRecord[]): UsageSummary[] {
       startDate: first.date,
       endDate: last.date,
       abnormal: sorted.filter((r) => r.status && r.status !== "ปกติ").length,
+      amount: sorted.reduce((s, r) => s + r.amount, 0),
     });
   });
   return out.sort((a, b) => b.distance - a.distance);
