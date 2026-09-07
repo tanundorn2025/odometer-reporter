@@ -125,6 +125,7 @@ export function fillsForPlate(rows: FuelRecord[], plate: string): Fill[] {
     odo: r.odo,
     amount: r.amount,
     diff: i === 0 ? null : r.odo - sorted[i - 1]!.odo,
+    excluded: sorted.length >= 2 && i === sorted.length - 1,
   }));
 }
 
