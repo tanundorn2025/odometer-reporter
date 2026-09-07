@@ -43,14 +43,23 @@ export type ParseResult = { records: FuelRecord[]; skipped: number };
 export async function parseFuelWorkbook(file: File): Promise<ParseResult> {
   const buf = await file.arrayBuffer();
   const wb = XLSX.read(buf, { cellDates: true });
-  const sheet = wb.Sheets[wb.SheetNames[0]!];
-  if (!sheet) throw new Error("ไม่พบชีตข้อมูลในไฟล์");
 
-  const grid = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, blankrows: false, raw: true });
-  const headerIdx = grid.findIndex((row) =>
-    row?.some((c) => KEYS.plate.includes(norm(c))) && row.some((c) => KEYS.odo.includes(norm(c))),
-  );
-  if (headerIdx < 0) throw new Error('ไม่พบหัวตาราง "ทะเบียนรถ" และ "เลขไมล์รถ" ในไฟล์');
+  let grid: unknown[][] = [];
+  let headerIdx = -1;
+  for (const name of wb.SheetNames) {
+    const sheet = wb.Sheets[name];
+    if (!sheet) continue;
+    const g = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, blankrows: false, raw: true });
+    const i = g.findIndex(
+      (row) => row?.some((c) => KEYS.plate.includes(norm(c))) && row.some((c) => KEYS.odo.includes(norm(c))),
+    );
+    if (i >= 0) {
+      grid = g;
+      headerIdx = i;
+      break;
+    }
+  }
+  if (headerIdx < 0) throw new Error('ไม่พบหัวตาราง "ทะเบียนรถ" และ "เลขไมล์" ในไฟล์');
 
   const header = grid[headerIdx]!.map(norm);
   const col = (names: string[]) => header.findIndex((h) => names.includes(h));
@@ -58,12 +67,22 @@ export async function parseFuelWorkbook(file: File): Promise<ParseResult> {
     (Object.keys(KEYS) as (keyof FuelRecord)[]).map((k) => [k, col(KEYS[k])]),
   ) as Record<keyof FuelRecord, number>;
 
+  // ไฟล์รูปแบบ "การใช้งาน": ใช้เฉพาะแถวค่าใช้จ่ายประเภทค่าน้ำมัน
+  const kindIdx = header.indexOf("ประเภทข้อมูล");
+  const expenseIdx = header.indexOf("ประเภทค่าใช้จ่าย");
+
   const pick = (row: unknown[], k: keyof FuelRecord) => (idx[k] >= 0 ? row[idx[k]] : "");
 
   const records: FuelRecord[] = [];
   let skipped = 0;
   for (const row of grid.slice(headerIdx + 1)) {
     if (!row || row.length === 0) continue;
+    if (kindIdx >= 0 || expenseIdx >= 0) {
+      const kind = kindIdx >= 0 ? norm(row[kindIdx]) : "";
+      const expense = expenseIdx >= 0 ? norm(row[expenseIdx]) : "";
+      if (kind && kind !== "ค่าใช้จ่าย") continue;
+      if (!expense.includes("ค่าน้ำมัน")) continue;
+    }
     const plate = norm(pick(row, "plate"));
     const date = toIso(pick(row, "date"));
     const odo = toNum(pick(row, "odo"));
@@ -88,3 +107,4 @@ export async function parseFuelWorkbook(file: File): Promise<ParseResult> {
   if (records.length === 0) throw new Error("ไม่พบข้อมูลที่ใช้งานได้ในไฟล์");
   return { records, skipped };
 }
+
