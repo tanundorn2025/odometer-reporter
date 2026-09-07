@@ -135,33 +135,41 @@ export type MonthRow = {
   amount: number;
 };
 
-/** สรุปรายเดือนของรถหนึ่งคัน โดยไมล์จบของเดือนก่อนหน้าเป็นไมล์ตั้งต้นของเดือนถัดไป */
+/**
+ * สรุปรายเดือนของรถหนึ่งคัน
+ * - เดือนแรก: ไมล์ตั้งต้น = การเติมครั้งแรกของเดือนนั้น
+ * - เดือนถัดไป: ไมล์ตั้งต้น = การเติมครั้งสุดท้ายของเดือนก่อนหน้า
+ * - ไมล์จบเดือน: ใช้การเติม "ครั้งรองสุดท้าย" ของเดือน (ตัดครั้งสุดท้ายออก เพราะน้ำมันถูกใช้ข้ามเดือน)
+ */
 export function monthlyForPlate(rows: FuelRecord[], plate: string): MonthRow[] {
   const sorted = rows.filter((r) => r.plate === plate).sort((a, b) => a.date.localeCompare(b.date));
-  const out: MonthRow[] = [];
-  let prevOdo: number | null = null;
+  const byMonth = new Map<string, FuelRecord[]>();
   for (const r of sorted) {
-    const month = r.date.slice(0, 7);
-    let cur = out[out.length - 1];
-    if (!cur || cur.month !== month) {
-      cur = {
-        month,
-        startOdo: prevOdo ?? r.odo,
-        endOdo: r.odo,
-        distance: 0,
-        fills: 0,
-        amount: 0,
-      };
-      out.push(cur);
-    }
-    cur.endOdo = r.odo;
-    cur.fills += 1;
-    cur.amount += r.amount || 0;
-    cur.distance = cur.endOdo - cur.startOdo;
-    prevOdo = r.odo;
+    const m = r.date.slice(0, 7);
+    const list = byMonth.get(m);
+    if (list) list.push(r);
+    else byMonth.set(m, [r]);
   }
+
+  const out: MonthRow[] = [];
+  let prevLastOdo: number | null = null;
+  byMonth.forEach((list, month) => {
+    const win = list.length >= 2 ? list.slice(0, -1) : list;
+    const startOdo = prevLastOdo ?? list[0]!.odo;
+    const endOdo = win[win.length - 1]!.odo;
+    out.push({
+      month,
+      startOdo,
+      endOdo,
+      distance: endOdo - startOdo,
+      fills: win.length,
+      amount: win.reduce((s, r) => s + (r.amount || 0), 0),
+    });
+    prevLastOdo = list[list.length - 1]!.odo;
+  });
   return out;
 }
+
 
 const THAI_MONTHS = [
   "มกราคม",
