@@ -77,7 +77,7 @@ export function VehicleDetailDialog({
           </TableHeader>
           <TableBody>
             {fills.map((f, i) => (
-              <TableRow key={i}>
+              <TableRow key={i} className={f.excluded ? "text-muted-foreground line-through" : undefined}>
                 <TableCell>{formatThaiDate(f.date)}</TableCell>
                 <TableCell className="text-right tabular-nums">{numberFmt.format(f.odo)}</TableCell>
                 <TableCell className="text-right tabular-nums">
@@ -88,6 +88,10 @@ export function VehicleDetailDialog({
             ))}
           </TableBody>
         </Table>
+        <p className="text-xs text-muted-foreground">
+          * การเติมครั้งสุดท้าย (ขีดฆ่า) ไม่ถูกนำมาคำนวณ เพราะน้ำมันถูกใช้ข้ามไปช่วงถัดไป
+        </p>
+
       </DialogContent>
     </Dialog>
   );
