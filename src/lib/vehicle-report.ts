@@ -17,6 +17,8 @@ export type Fill = {
   odo: number;
   amount: number;
   diff: number | null;
+  /** การเติมครั้งสุดท้ายของช่วงข้อมูล ไม่ถูกนำมาคำนวณ */
+  excluded?: boolean;
 };
 
 export type VehicleSummary = {
