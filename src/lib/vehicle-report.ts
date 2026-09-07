@@ -83,12 +83,14 @@ export function buildSummaries(rows: FuelRecord[]): VehicleSummary[] {
   const out: VehicleSummary[] = [];
   byPlate.forEach((list, plate) => {
     const sorted = [...list].sort((a, b) => a.date.localeCompare(b.date));
+    // ตัดการเติมครั้งสุดท้ายออก เพราะน้ำมันครั้งสุดท้ายถูกใช้ข้ามไปช่วงถัดไป
+    const win = sorted.length >= 2 ? sorted.slice(0, -1) : sorted;
     const first = sorted[0]!;
-    const last = sorted[sorted.length - 1]!;
+    const last = win[win.length - 1]!;
     const distance = last.odo - first.odo;
-    const totalAmount = sorted.reduce((s, r) => s + (r.amount || 0), 0);
+    const totalAmount = win.reduce((s, r) => s + (r.amount || 0), 0);
     const status: VehicleSummary["status"] =
-      sorted.length < 2 ? "insufficient" : distance < 0 || distance > 10000 ? "abnormal" : "ok";
+      win.length < 2 ? "insufficient" : distance < 0 || distance > 10000 ? "abnormal" : "ok";
     out.push({
       plate,
       region: first.region,
@@ -102,8 +104,8 @@ export function buildSummaries(rows: FuelRecord[]): VehicleSummary[] {
       endDate: last.date,
       startOdo: first.odo,
       endOdo: last.odo,
-      distance: status === "ok" ? distance : status === "abnormal" ? distance : 0,
-      fills: sorted.length,
+      distance: status === "insufficient" ? 0 : distance,
+      fills: win.length,
       totalAmount,
       kmPerBaht: totalAmount > 0 && distance > 0 ? distance / totalAmount : 0,
       status,
@@ -112,6 +114,7 @@ export function buildSummaries(rows: FuelRecord[]): VehicleSummary[] {
 
   return out.sort((a, b) => b.distance - a.distance);
 }
+
 
 export function fillsForPlate(rows: FuelRecord[], plate: string): Fill[] {
   const sorted = rows.filter((r) => r.plate === plate).sort((a, b) => a.date.localeCompare(b.date));
