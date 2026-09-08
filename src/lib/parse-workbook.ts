@@ -13,7 +13,7 @@ const KEYS: Record<keyof FuelRecord, string[]> = {
   date: ["วันที่ใช้งาน", "วันใช้งาน", "วันที่"],
   odo: ["เลขไมล์รถ", "เลขไมล์", "ไมล์รถ", "เลขไมล์สิ้นสุด", "เลขไมล์เริ่มต้น"],
   amount: ["จำนวนเงิน (บาท)", "จำนวนเงิน"],
-
+  expense: ["ประเภทค่าใช้จ่าย"],
 };
 
 const norm = (s: unknown) => String(s ?? "").replace(/\s+/g, " ").trim();
@@ -102,6 +102,7 @@ export async function parseFuelWorkbook(file: File): Promise<ParseResult> {
       date,
       odo,
       amount: toNum(pick(row, "amount")),
+      expense: norm(pick(row, "expense")),
     });
   }
   if (records.length === 0) throw new Error("ไม่พบข้อมูลที่ใช้งานได้ในไฟล์");
