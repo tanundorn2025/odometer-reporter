@@ -10,6 +10,7 @@ export type FuelRecord = {
   date: string;
   odo: number;
   amount: number;
+  expense: string;
 };
 
 export type Fill = {
