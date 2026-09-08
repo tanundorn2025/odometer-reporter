@@ -38,15 +38,30 @@ export type VehicleSummary = {
   distance: number;
   fills: number;
   totalAmount: number;
+  /** จำนวนเงินที่นับ แยกตามเดือน (YYYY-MM) */
+  monthAmounts: Record<string, number>;
   kmPerBaht: number;
   status: "ok" | "insufficient" | "abnormal";
 };
 
 export const records: FuelRecord[] = [];
 
-export type Standards = { pricePerLiter: number; kmPerLiter: number };
+export type Standards = {
+  /** ค่าเริ่มต้น ใช้เมื่อไม่ได้กำหนดเฉพาะประเภทรถ/เดือน */
+  pricePerLiter: number;
+  kmPerLiter: number;
+  /** ราคาน้ำมันต่อลิตร แยกรายเดือน (YYYY-MM) */
+  pricesByMonth?: Record<string, number>;
+  /** อัตราสิ้นเปลือง แยกตามประเภทรถ */
+  kmPerLiterByType?: Record<string, number>;
+};
 
-export const DEFAULT_STANDARDS: Standards = { pricePerLiter: 32, kmPerLiter: 12 };
+export const DEFAULT_STANDARDS: Standards = {
+  pricePerLiter: 32,
+  kmPerLiter: 12,
+  pricesByMonth: {},
+  kmPerLiterByType: {},
+};
 
 export type VehicleRow = VehicleSummary & {
   /** ค่าน้ำมันที่ควรจะเป็น จากระยะทางจริง */
@@ -57,12 +72,32 @@ export type VehicleRow = VehicleSummary & {
   amountDiff: number;
   /** ระยะทางจริง - ระยะทางที่ควรจะเป็น */
   distanceDiff: number;
+  /** ค่าที่ใช้จริงในการคำนวณของรถคันนี้ */
+  usedPricePerLiter: number;
+  usedKmPerLiter: number;
 };
 
+/** ราคาน้ำมันของรถคันหนึ่ง = ค่าเฉลี่ยถ่วงน้ำหนักตามยอดเงินในแต่ละเดือน */
+function priceFor(v: VehicleSummary, std: Standards): number {
+  const base = std.pricePerLiter > 0 ? std.pricePerLiter : 0;
+  const byMonth = std.pricesByMonth ?? {};
+  let weighted = 0;
+  let total = 0;
+  for (const [m, amt] of Object.entries(v.monthAmounts ?? {})) {
+    if (!(amt > 0)) continue;
+    const p = byMonth[m];
+    weighted += (p && p > 0 ? p : base) * amt;
+    total += amt;
+  }
+  return total > 0 ? weighted / total : base;
+}
+
 export function withStandards(list: VehicleSummary[], std: Standards): VehicleRow[] {
-  const price = std.pricePerLiter > 0 ? std.pricePerLiter : 0;
-  const kmpl = std.kmPerLiter > 0 ? std.kmPerLiter : 0;
   return list.map((v) => {
+    const byType = std.kmPerLiterByType ?? {};
+    const typed = byType[v.type];
+    const kmpl = typed && typed > 0 ? typed : std.kmPerLiter > 0 ? std.kmPerLiter : 0;
+    const price = priceFor(v, std);
     const expectedAmount = kmpl > 0 ? (v.distance / kmpl) * price : 0;
     const expectedDistance = price > 0 ? (v.totalAmount / price) * kmpl : 0;
     return {
@@ -71,6 +106,8 @@ export function withStandards(list: VehicleSummary[], std: Standards): VehicleRo
       expectedDistance,
       amountDiff: v.totalAmount - expectedAmount,
       distanceDiff: v.distance - expectedDistance,
+      usedPricePerLiter: price,
+      usedKmPerLiter: kmpl,
     };
   });
 }
