@@ -24,6 +24,7 @@ import { UploadCard } from "@/components/report/UploadCard";
 import { StandardsCard } from "@/components/report/StandardsCard";
 import { exportCsv, exportXlsx } from "@/lib/export-report";
 import { usePersistedState } from "@/hooks/use-persisted-state";
+import { useIdbState } from "@/hooks/use-idb-state";
 import { AppNav } from "@/components/AppNav";
 
 const title = "รายงานระยะทางวิ่งรถ ก.ค. 2569";
@@ -50,6 +51,7 @@ const FILTERS_FALLBACK: Filters = {
   group: ALL,
   branch: ALL,
   type: ALL,
+  expense: ALL,
   from: "",
   to: "",
 };
@@ -64,7 +66,7 @@ function Index() {
     {},
   );
   const [selected, setSelected] = useState<VehicleRow | null>(null);
-  const [records, setRecords] = usePersistedState<FuelRecord[]>("vehicle-report.records", []);
+  const [records, setRecords] = useIdbState<FuelRecord[]>("vehicle-report.records", []);
   const [standards, setStandards] = usePersistedState<Standards>(
     "vehicle-report.standards",
     DEFAULT_STANDARDS,
@@ -84,6 +86,7 @@ function Index() {
         if (filters.group !== ALL && r.group !== filters.group) return false;
         if (filters.branch !== ALL && r.branch !== filters.branch) return false;
         if (filters.type !== ALL && r.type !== filters.type) return false;
+        if (filters.expense !== ALL && r.expense !== filters.expense) return false;
         if (filters.from && r.date < filters.from) return false;
         if (filters.to && r.date > filters.to) return false;
         return true;
@@ -102,6 +105,7 @@ function Index() {
       groups: uniq((r) => r.group, inRegion),
       branches: uniq((r) => r.branch, inGroup),
       types: uniq((r) => r.type),
+      expenses: uniq((r) => r.expense).filter(Boolean),
     };
   }, [filters.region, filters.group, records]);
 

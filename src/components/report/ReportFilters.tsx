@@ -8,6 +8,7 @@ export type Filters = {
   group: string;
   branch: string;
   type: string;
+  expense: string;
   from: string;
   to: string;
 };
@@ -52,7 +53,7 @@ export function ReportFilters({
 }: {
   filters: Filters;
   setFilters: (f: Filters) => void;
-  options: { regions: string[]; groups: string[]; branches: string[]; types: string[] };
+  options: { regions: string[]; groups: string[]; branches: string[]; types: string[]; expenses: string[] };
 }) {
   const set = (patch: Partial<Filters>) => setFilters({ ...filters, ...patch });
 
@@ -69,6 +70,7 @@ export function ReportFilters({
         <Picker label="กลุ่ม" value={filters.group} options={options.groups} onChange={(v) => set({ group: v, branch: ALL })} />
         <Picker label="สาขา" value={filters.branch} options={options.branches} onChange={(v) => set({ branch: v })} />
         <Picker label="ประเภทรถ" value={filters.type} options={options.types} onChange={(v) => set({ type: v })} />
+        <Picker label="ประเภทค่าใช้จ่าย" value={filters.expense} options={options.expenses} onChange={(v) => set({ expense: v })} />
       </div>
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1">
@@ -82,7 +84,7 @@ export function ReportFilters({
         <Button
           variant="ghost"
           onClick={() =>
-            setFilters({ q: "", region: ALL, group: ALL, branch: ALL, type: ALL, from: "", to: "" })
+            setFilters({ q: "", region: ALL, group: ALL, branch: ALL, type: ALL, expense: ALL, from: "", to: "" })
           }
         >
           ล้างตัวกรอง
