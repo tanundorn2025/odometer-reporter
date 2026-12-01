@@ -104,10 +104,28 @@ function Index() {
       regions: uniq((r) => r.region),
       groups: uniq((r) => r.group, inRegion),
       branches: uniq((r) => r.branch, inGroup),
-      types: uniq((r) => r.type),
+      types: uniq((r) => r.type).filter(Boolean),
       expenses: uniq((r) => r.expense).filter(Boolean),
+      months: Array.from(
+        new Set(records.map((r) => r.date.slice(0, 7)).filter((m) => /^\d{4}-\d{2}$/.test(m))),
+      ).sort(),
     };
   }, [filters.region, filters.group, records]);
+
+  const standardTypes = useMemo(() => {
+    const saved = [
+      ...Object.keys(standards.byType ?? {}),
+      ...Object.values(standards.byMonth ?? {}).flatMap((m) => Object.keys(m.byType ?? {})),
+    ];
+    return Array.from(new Set([...options.types, ...saved].filter(Boolean))).sort((a, b) =>
+      a.localeCompare(b, "th"),
+    );
+  }, [options.types, standards.byType, standards.byMonth]);
+
+  const standardMonths = useMemo(() => {
+    const saved = Object.keys(standards.byMonth ?? {});
+    return Array.from(new Set([...options.months, ...saved].filter(Boolean))).sort();
+  }, [options.months, standards.byMonth]);
 
   const baseRows = useMemo(() => {
     const q = filters.q.trim().toLowerCase();
@@ -218,7 +236,12 @@ function Index() {
           }}
         />
 
-        <StandardsCard standards={standards} setStandards={setStandards} />
+        <StandardsCard
+          standards={standards}
+          setStandards={setStandards}
+          vehicleTypes={standardTypes}
+          months={standardMonths}
+        />
 
         <SummaryCards list={rows} />
 

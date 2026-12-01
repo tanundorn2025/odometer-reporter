@@ -40,27 +40,38 @@ export type VehicleSummary = {
   totalAmount: number;
   /** จำนวนเงินที่นับ แยกตามเดือน (YYYY-MM) */
   monthAmounts: Record<string, number>;
+  /** ระยะทางที่นับ แยกตามเดือน (YYYY-MM) */
+  monthDistances: Record<string, number>;
   kmPerBaht: number;
   status: "ok" | "insufficient" | "abnormal";
 };
 
 export const records: FuelRecord[] = [];
 
+export type RateOverride = {
+  pricePerLiter?: number;
+  kmPerLiter?: number;
+};
+
+export type MonthStandard = RateOverride & {
+  byType?: Record<string, RateOverride>;
+};
+
 export type Standards = {
   /** ค่าเริ่มต้น ใช้เมื่อไม่ได้กำหนดเฉพาะประเภทรถ/เดือน */
   pricePerLiter: number;
   kmPerLiter: number;
-  /** ราคาน้ำมันต่อลิตร แยกรายเดือน (YYYY-MM) */
-  pricesByMonth?: Record<string, number>;
-  /** อัตราสิ้นเปลือง แยกตามประเภทรถ */
-  kmPerLiterByType?: Record<string, number>;
+  /** ค่ากำหนดแยกตามประเภทรถ (ใช้กับทุกเดือนหากเดือนนั้นไม่ได้กำหนดทับ) */
+  byType?: Record<string, RateOverride>;
+  /** ค่ากำหนดแยกรายเดือน (YYYY-MM) พร้อมกำหนดเจาะจงรายประเภทรถในเดือนนั้นได้ */
+  byMonth?: Record<string, MonthStandard>;
 };
 
 export const DEFAULT_STANDARDS: Standards = {
   pricePerLiter: 32,
   kmPerLiter: 12,
-  pricesByMonth: {},
-  kmPerLiterByType: {},
+  byType: {},
+  byMonth: {},
 };
 
 export type VehicleRow = VehicleSummary & {
@@ -77,37 +88,82 @@ export type VehicleRow = VehicleSummary & {
   usedKmPerLiter: number;
 };
 
-/** ราคาน้ำมันของรถคันหนึ่ง = ค่าเฉลี่ยถ่วงน้ำหนักตามยอดเงินในแต่ละเดือน */
-function priceFor(v: VehicleSummary, std: Standards): number {
-  const base = std.pricePerLiter > 0 ? std.pricePerLiter : 0;
-  const byMonth = std.pricesByMonth ?? {};
-  let weighted = 0;
-  let total = 0;
-  for (const [m, amt] of Object.entries(v.monthAmounts ?? {})) {
-    if (!(amt > 0)) continue;
-    const p = byMonth[m];
-    weighted += (p && p > 0 ? p : base) * amt;
-    total += amt;
-  }
-  return total > 0 ? weighted / total : base;
+const pos = (n?: number): number | null =>
+  typeof n === "number" && Number.isFinite(n) && n > 0 ? n : null;
+
+/** หาค่ามาตรฐานที่ใช้จริงสำหรับ (เดือน, ประเภทรถ) ตามลำดับความเฉพาะเจาะจง */
+export function resolveRates(
+  std: Standards,
+  month: string | null,
+  vehicleType: string,
+): { pricePerLiter: number; kmPerLiter: number } {
+  const mEntry = month ? std.byMonth?.[month] : undefined;
+  const mtEntry = vehicleType ? mEntry?.byType?.[vehicleType] : undefined;
+  const tEntry = vehicleType ? std.byType?.[vehicleType] : undefined;
+  const pricePerLiter =
+    pos(mtEntry?.pricePerLiter) ??
+    pos(mEntry?.pricePerLiter) ??
+    pos(tEntry?.pricePerLiter) ??
+    pos(std.pricePerLiter) ??
+    0;
+  const kmPerLiter =
+    pos(mtEntry?.kmPerLiter) ??
+    pos(tEntry?.kmPerLiter) ??
+    pos(mEntry?.kmPerLiter) ??
+    pos(std.kmPerLiter) ??
+    0;
+  return { pricePerLiter, kmPerLiter };
 }
 
 export function withStandards(list: VehicleSummary[], std: Standards): VehicleRow[] {
   return list.map((v) => {
-    const byType = std.kmPerLiterByType ?? {};
-    const typed = byType[v.type];
-    const kmpl = typed && typed > 0 ? typed : std.kmPerLiter > 0 ? std.kmPerLiter : 0;
-    const price = priceFor(v, std);
-    const expectedAmount = kmpl > 0 ? (v.distance / kmpl) * price : 0;
-    const expectedDistance = price > 0 ? (v.totalAmount / price) * kmpl : 0;
+    let expectedAmount = 0;
+    let weightedKmpl = 0;
+    let totalDistWeight = 0;
+    const distEntries = Object.entries(v.monthDistances ?? {});
+    if (distEntries.length > 0) {
+      for (const [m, dist] of distEntries) {
+        const { pricePerLiter, kmPerLiter } = resolveRates(std, m, v.type);
+        if (kmPerLiter > 0) expectedAmount += (dist / kmPerLiter) * pricePerLiter;
+        if (dist > 0 && kmPerLiter > 0) {
+          weightedKmpl += kmPerLiter * dist;
+          totalDistWeight += dist;
+        }
+      }
+    } else if (v.distance !== 0) {
+      const { pricePerLiter, kmPerLiter } = resolveRates(std, v.startDate.slice(0, 7) || null, v.type);
+      expectedAmount = kmPerLiter > 0 ? (v.distance / kmPerLiter) * pricePerLiter : 0;
+    }
+
+    let expectedDistance = 0;
+    let weightedPrice = 0;
+    let totalAmtWeight = 0;
+    const amtEntries = Object.entries(v.monthAmounts ?? {});
+    if (amtEntries.length > 0) {
+      for (const [m, amt] of amtEntries) {
+        const { pricePerLiter, kmPerLiter } = resolveRates(std, m, v.type);
+        if (pricePerLiter > 0) expectedDistance += (amt / pricePerLiter) * kmPerLiter;
+        if (amt > 0 && pricePerLiter > 0) {
+          weightedPrice += pricePerLiter * amt;
+          totalAmtWeight += amt;
+        }
+      }
+    } else if (v.totalAmount > 0) {
+      const { pricePerLiter, kmPerLiter } = resolveRates(std, v.startDate.slice(0, 7) || null, v.type);
+      expectedDistance = pricePerLiter > 0 ? (v.totalAmount / pricePerLiter) * kmPerLiter : 0;
+    }
+
+    const fallback = resolveRates(std, v.startDate.slice(0, 7) || null, v.type);
+    const usedPricePerLiter = totalAmtWeight > 0 ? weightedPrice / totalAmtWeight : fallback.pricePerLiter;
+    const usedKmPerLiter = totalDistWeight > 0 ? weightedKmpl / totalDistWeight : fallback.kmPerLiter;
     return {
       ...v,
       expectedAmount,
       expectedDistance,
       amountDiff: v.totalAmount - expectedAmount,
       distanceDiff: v.distance - expectedDistance,
-      usedPricePerLiter: price,
-      usedKmPerLiter: kmpl,
+      usedPricePerLiter,
+      usedKmPerLiter,
     };
   });
 }
@@ -131,6 +187,19 @@ export function buildSummaries(rows: FuelRecord[]): VehicleSummary[] {
     const totalAmount = win.reduce((s, r) => s + (r.amount || 0), 0);
     const status: VehicleSummary["status"] =
       win.length < 2 ? "insufficient" : distance < 0 || distance > 10000 ? "abnormal" : "ok";
+    const monthAmounts: Record<string, number> = {};
+    for (const r of win) {
+      const m = r.date.slice(0, 7);
+      monthAmounts[m] = (monthAmounts[m] ?? 0) + (r.amount || 0);
+    }
+    const monthDistances: Record<string, number> = {};
+    if (status !== "insufficient") {
+      for (let i = 1; i < win.length; i++) {
+        const m = win[i]!.date.slice(0, 7);
+        const d = win[i]!.odo - win[i - 1]!.odo;
+        monthDistances[m] = (monthDistances[m] ?? 0) + d;
+      }
+    }
     out.push({
       plate,
       region: first.region,
@@ -147,6 +216,8 @@ export function buildSummaries(rows: FuelRecord[]): VehicleSummary[] {
       distance: status === "insufficient" ? 0 : distance,
       fills: win.length,
       totalAmount,
+      monthAmounts,
+      monthDistances,
       kmPerBaht: totalAmount > 0 && distance > 0 ? distance / totalAmount : 0,
       status,
     });

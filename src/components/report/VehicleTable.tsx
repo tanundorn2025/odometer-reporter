@@ -144,13 +144,19 @@ export function VehicleTable({
               </TableCell>
               <TableCell className="text-right tabular-nums">{v.fills}</TableCell>
               <TableCell className="text-right tabular-nums">{moneyFmt.format(v.totalAmount)}</TableCell>
-              <TableCell className="text-right tabular-nums text-muted-foreground">
+              <TableCell
+                className="text-right tabular-nums text-muted-foreground"
+                title={`ใช้ค่า ${moneyFmt.format(v.usedPricePerLiter)} บาท/ลิตร · ${v.usedKmPerLiter.toFixed(2)} กม./ลิตร`}
+              >
                 {moneyFmt.format(v.expectedAmount)}
               </TableCell>
               <TableCell className={`text-right tabular-nums font-medium ${diffClass(v.amountDiff)}`}>
                 {signed(v.amountDiff, moneyFmt)}
               </TableCell>
-              <TableCell className="text-right tabular-nums text-muted-foreground">
+              <TableCell
+                className="text-right tabular-nums text-muted-foreground"
+                title={`ใช้ค่า ${moneyFmt.format(v.usedPricePerLiter)} บาท/ลิตร · ${v.usedKmPerLiter.toFixed(2)} กม./ลิตร`}
+              >
                 {numberFmt.format(Math.round(v.expectedDistance))}
               </TableCell>
               <TableCell className={`text-right tabular-nums font-medium ${diffClass(-v.distanceDiff)}`}>
