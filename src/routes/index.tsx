@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Download, FileSpreadsheet } from "lucide-react";
+import { Download, FileCode2, FileSpreadsheet } from "lucide-react";
 import { SummaryCards } from "@/components/report/SummaryCards";
 import { ReportFilters, ALL, type Filters } from "@/components/report/ReportFilters";
 import {
@@ -22,7 +22,7 @@ import {
 } from "@/lib/vehicle-report";
 import { UploadCard } from "@/components/report/UploadCard";
 import { StandardsCard } from "@/components/report/StandardsCard";
-import { exportCsv, exportXlsx } from "@/lib/export-report";
+import { exportCsv, exportHtml, exportXlsx } from "@/lib/export-report";
 import { usePersistedState } from "@/hooks/use-persisted-state";
 import { useIdbState } from "@/hooks/use-idb-state";
 import { AppNav } from "@/components/AppNav";
@@ -201,6 +201,9 @@ function Index() {
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => exportCsv(rows)}>
               <Download /> CSV
+            </Button>
+            <Button variant="outline" onClick={() => exportHtml(rows)}>
+              <FileCode2 /> HTML
             </Button>
             <Button onClick={() => exportXlsx(rows, filteredRecords)}>
               <FileSpreadsheet /> Excel
